@@ -698,6 +698,14 @@
       font-size: 13px;
     }
 
+    .form-note.is-success {
+      color: #2b7a50;
+    }
+
+    .form-note.is-error {
+      color: #b14436;
+    }
+
     footer {
       padding: 34px 0;
       color: var(--muted);
@@ -1061,14 +1069,14 @@
             <div><span>⌂</span><b>城市花园商业街 18 号</b></div>
           </div>
         </aside>
-        <form>
+        <form id="booking-form">
           <label>
             主人姓名
-            <input type="text" name="name" placeholder="例如：小林">
+            <input type="text" name="name" placeholder="例如：小林" required>
           </label>
           <label>
             联系电话
-            <input type="tel" name="phone" placeholder="请输入手机号">
+            <input type="tel" name="phone" placeholder="请输入手机号" required>
           </label>
           <label class="full">
             邮箱提交
@@ -1093,7 +1101,7 @@
           </label>
           <label>
             期望日期
-            <input type="date" name="date">
+            <input type="date" name="date" required>
           </label>
           <label>
             期望时段
@@ -1107,8 +1115,8 @@
             备注
             <textarea name="note" placeholder="可填写宠物品种、体重、是否怕水、是否有皮肤敏感等"></textarea>
           </label>
-          <p class="form-note full">这是静态演示页面，表单不会真实提交。接入后台后可改为预约系统或企业微信通知。</p>
-          <button class="btn full" type="button">提交预约意向</button>
+          <p class="form-note full" id="booking-message">提交后会保存到预约系统，我们会在营业时间内回电确认。</p>
+          <button class="btn full" type="submit">提交预约意向</button>
         </form>
       </div>
     </section>
@@ -1172,6 +1180,48 @@
       carousel.addEventListener("mouseleave", startCarousel);
       showSlide(0);
       startCarousel();
+    }
+
+    const bookingForm = document.querySelector("#booking-form");
+    const bookingMessage = document.querySelector("#booking-message");
+
+    if (bookingForm && bookingMessage) {
+      const submitButton = bookingForm.querySelector("button[type='submit']");
+
+      bookingForm.addEventListener("submit", async (event) => {
+        event.preventDefault();
+
+        const formData = new FormData(bookingForm);
+        const payload = Object.fromEntries(formData.entries());
+
+        bookingMessage.classList.remove("is-success", "is-error");
+        bookingMessage.textContent = "正在提交预约，请稍候...";
+        submitButton.disabled = true;
+
+        try {
+          const response = await fetch("/api/bookings", {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json"
+            },
+            body: JSON.stringify(payload)
+          });
+          const result = await response.json();
+
+          if (!response.ok) {
+            throw new Error(result.message || "预约提交失败，请稍后再试。");
+          }
+
+          bookingForm.reset();
+          bookingMessage.classList.add("is-success");
+          bookingMessage.textContent = result.message || "预约已提交，我们会尽快回电确认。";
+        } catch (error) {
+          bookingMessage.classList.add("is-error");
+          bookingMessage.textContent = error.message || "预约提交失败，请稍后再试。";
+        } finally {
+          submitButton.disabled = false;
+        }
+      });
     }
   </script>
 </body>
